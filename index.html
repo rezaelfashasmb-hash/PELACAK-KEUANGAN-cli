@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pelacak Keuangan</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --border: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        header h1 {
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        /* Summary Cards */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .card h3 {
+            font-size: 0.9rem;
+            color: #6b7280;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .card p {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .card.income p { color: var(--success); }
+        .card.expense p { color: var(--danger); }
+        .card.balance p { color: var(--primary); }
+
+        /* Form Section */
+        .form-section {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        input, select {
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-export {
+            background: #4b5563;
+            width: auto;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+        }
+
+        .btn-export:hover {
+            background: #374151;
+        }
+
+        /* Table & Controls */
+        .table-section {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: #f9fafb;
+            font-weight: 600;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge.masuk {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge.keluar {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--danger);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Pelacak Keuangan</h1>
+            <p>Kelola pemasukan dan pengeluaran kamu dengan mudah</p>
+        </header>
+
+        <!-- Ringkasan Keuangan -->
+        <div class="summary-grid">
+            <div class="card income">
+                <h3>Total Masuk</h3>
+                <p id="totalMasuk">Rp 0</p>
+            </div>
+            <div class="card expense">
+                <h3>Total Keluar</h3>
+                <p id="totalKeluar">Rp 0</p>
+            </div>
+            <div class="card balance">
+                <h3>Saldo Akhir</h3>
+                <p id="saldoAkhir">Rp 0</p>
+            </div>
+        </div>
+
+        <!-- Form Tambah Transaksi -->
+        <div class="form-section">
+            <form id="transactionForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="jenis">Jenis Transaksi</label>
+                        <select id="jenis" required>
+                            <option value="Masuk">Masuk</option>
+                            <option value="Keluar">Keluar</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="kategori">Kategori</label>
+                        <input type="text" id="kategori" placeholder="Contoh: Gaji, Makanan" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="deskripsi">Deskripsi</label>
+                        <input type="text" id="deskripsi" placeholder="Makan Siang" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="nominal">Nominal (Rp)</label>
+                        <input type="number" id="nominal" min="1" placeholder="50000" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="metode">Metode Pembayaran</label>
+                        <input type="text" id="metode" placeholder="Transfer, Tunai, QRIS" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="catatan">Catatan (Opsional)</label>
+                        <input type="text" id="catatan" placeholder="-">
+                    </div>
+                </div>
+                <button type="submit" class="btn">Tambah Transaksi</button>
+            </form>
+        </div>
+
+        <!-- Tabel Transaksi -->
+        <div class="table-section">
+            <div class="controls">
+                <div class="filters">
+                    <input type="text" id="search" placeholder="Cari transaksi..." oninput="renderApp()">
+                    <select id="filterJenis" onchange="renderApp()">
+                        <option value="Semua">Semua Jenis</option>
+                        <option value="Masuk">Masuk</option>
+                        <option value="Keluar">Keluar</option>
+                    </select>
+                </div>
+                <button class="btn btn-export" onclick="exportToTxt()">Export .txt</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Jenis</th>
+                            <th>Kategori</th>
+                            <th>Deskripsi</th>
+                            <th>Nominal</th>
+                            <th>Metode</th>
+                            <th>Catatan</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionList">
+                        <!-- Data transaksi di-render lewat JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inisialisasi Data dari LocalStorage
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+        const form = document.getElementById('transactionForm');
+
+        // Simpan Data
+        function saveLocal() {
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+
+        // Format Rupiah
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                maximumFractionDigits: 0
+            }).format(number);
+        }
+
+        // Format Tanggal
+        function getFormattedDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+
+        // Tambah Transaksi
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const jenis = document.getElementById('jenis').value;
+            const kategori = document.getElementById('kategori').value;
+            const deskripsi = document.getElementById('deskripsi').value;
+            const nominal = parseFloat(document.getElementById('nominal').value);
+            const metode = document.getElementById('metode').value;
+            const catatan = document.getElementById('catatan').value || '-';
+
+            const newTransaction = {
+                id: Date.now(),
+                tanggal: getFormattedDate(),
+                jenis,
+                kategori,
+                deskripsi,
+                nominal,
+                metode,
+                catatan
+            };
+
+            transactions.unshift(newTransaction);
+            saveLocal();
+            renderApp();
+            form.reset();
+        });
+
+        // Hapus Transaksi
+        function deleteTransaction(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveLocal();
+                renderApp();
+            }
+        }
+
+        // Render UI
+        function renderApp() {
+            const tbody = document.getElementById('transactionList');
+            const searchVal = document.getElementById('search').value.toLowerCase();
+            const filterJenisVal = document.getElementById('filterJenis').value;
+
+            tbody.innerHTML = '';
+
+            let totalMasuk = 0;
+            let totalKeluar = 0;
+
+            // Filter data
+            const filteredTransactions = transactions.filter(t => {
+                const matchSearch = t.deskripsi.toLowerCase().includes(searchVal) || 
+                                    t.kategori.toLowerCase().includes(searchVal) ||
+                                    t.catatan.toLowerCase().includes(searchVal);
+                const matchJenis = filterJenisVal === 'Semua' || t.jenis === filterJenisVal;
+                return matchSearch && matchJenis;
+            });
+
+            // Hitung total dari seluruh data (bukan cuma yang terfilter)
+            transactions.forEach(t => {
+                if (t.jenis === 'Masuk') totalMasuk += t.nominal;
+                if (t.jenis === 'Keluar') totalKeluar += t.nominal;
+            });
+
+            // Update Ringkasan
+            document.getElementById('totalMasuk').textContent = formatRupiah(totalMasuk);
+            document.getElementById('totalKeluar').textContent = formatRupiah(totalKeluar);
+            document.getElementById('saldoAkhir').textContent = formatRupiah(totalMasuk - totalKeluar);
+
+            // Render Tabel
+            if (filteredTransactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#9ca3af;">Belum ada transaksi.</td></tr>';
+                return;
+            }
+
+            filteredTransactions.forEach(t => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${t.tanggal}</td>
+                    <td><span class="badge ${t.jenis.toLowerCase()}">${t.jenis}</span></td>
+                    <td>${t.kategori}</td>
+                    <td>${t.deskripsi}</td>
+                    <td style="font-weight:600; color:${t.jenis === 'Masuk' ? 'var(--success)' : 'var(--danger)'}">
+                        ${formatRupiah(t.nominal)}
+                    </td>
+                    <td>${t.metode}</td>
+                    <td>${t.catatan}</td>
+                    <td>
+                        <button class="action-btn" onclick="deleteTransaction(${t.id})">Hapus</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Export data ke file .txt (Format sama seperti spesifikasi CLI)
+        function exportToTxt() {
+            if (transactions.length === 0) {
+                alert('Tidak ada data untuk di-export.');
+                return;
+            }
+
+            let txtContent = "";
+            transactions.forEach((t, index) => {
+                txtContent += `${index + 1}|${t.tanggal}|${t.jenis}|${t.kategori}|${t.deskripsi}|${t.nominal}|${t.metode}|${t.catatan}\n`;
+            });
+
+            const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'transaksi.txt';
+            a.click();
+        }
+
+        // Jalankan saat halaman pertama kali dibuka
+        renderApp();
+    </script>
+</body>
+</html>
